@@ -179,3 +179,42 @@
 | `m3-strength-0.9` (best img2img) | 0.720 | 0.051 | 0.884 | 0.004 |
 | `m4-inpaint-one` (best inpaint) | 0.727 | 0.043 | 0.877 | 0.007 |
 | `m4-outpaint-2.0` (best outpaint) | 0.600 | 0.071 | 0.866 | 0.009 |
+
+---
+
+## Meeting 5 — Final Comparison and Recommendation
+
+- **Final comparison across all chosen runs (Meetings 1–4, 5 seeds each):**
+
+![Final Comparison Validation vs Test](evidence/m5_final_comparison.png)
+
+| Run | Val Recall | Test Recall | Δ vs `m1-oversample` (Test) | Δ vs `m1-augment` (Test) | Test Macro-F1 | Usable / 110 | Gen Time (T4) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `m1-real` | 0.490 ± 0.065 | 0.520 ± 0.077 | −0.147 | −0.213 | 0.858 ± 0.015 | — | 0 min |
+| `m1-oversample` | 0.660 ± 0.065 | 0.667 ± 0.041 | 0.000 | −0.067 | 0.877 ± 0.006 | — | 0 min |
+| `m1-augment` | 0.680 ± 0.057 | **0.733 ± 0.024** | +0.067 | 0.000 | 0.884 ± 0.005 | — | 0 min |
+| `m2-steps-10` (T2I) | **0.800 ± 0.050** | 0.727 ± 0.064 | +0.060 | −0.007 | 0.882 ± 0.009 | 110 / 110 | ~3.7 min |
+| `m3-strength-0.9` (`img2img`) | **0.800 ± 0.050** | 0.720 ± 0.051 | +0.053 | −0.013 | 0.884 ± 0.004 | 110 / 110 | ~8.3 min |
+| `m3-ip-0.3` (`ip-adapter`) | 0.740 ± 0.065 | 0.727 ± 0.086 | +0.060 | −0.007 | **0.885 ± 0.012** | 110 / 110 | ~9.0 min |
+| `m4-inpaint-one` (`inpaint`) | 0.710 ± 0.055 | 0.727 ± 0.043 | +0.060 | −0.007 | 0.877 ± 0.007 | 106 / 110 | ~9.5 min |
+| `m4-outpaint-2.0` (`outpaint`) | 0.680 ± 0.045 | 0.600 ± 0.071 | −0.067 | −0.133 | 0.866 ± 0.009 | 110 / 110 | ~9.6 min |
+
+- **Did the validation ranking hold on the test set?**
+  - **Partially, with important regression to the mean:** On validation (20 Egyptian Mau photos), `m2-steps-10` and `m3-strength-0.9` reached `0.800`, clearly ahead of `m1-augment` (`0.680`). On the unseen test set (30 Egyptian Mau photos), `m1-augment` rose to `0.733 ± 0.024` while the top diffusion runs settled tightly at `0.720–0.727` (with larger seed spread: `±0.043` to `±0.086`).
+  - Why: Selecting the best hyperparameter on a 20-photo validation split introduces optimistic selection bias, and 30 test photos per breed with 5 seeds have standard errors comparable to the `0.007–0.013` differences between `m1-augment` and the top diffusion runs. Meanwhile, `m4-outpaint-2.0` dropped sharply from `0.680` (val) to `0.600` (test) due to shrinking the cat and introducing artificial picture-frame borders.
+
+- **Answers to the Five Questions:**
+  1. **Does any synthetic method beat oversampling and augmentation on the test photos?**
+     - Every top diffusion method (`m2-steps-10`, `m3-ip-0.3`, `m4-inpaint-one` at `0.727`, `m3-strength-0.9` at `0.720`) beats `m1-oversample` (`0.667`) by `+0.053` to `+0.060` test recall while maintaining or slightly improving Macro-F1 (`0.882–0.885` vs `0.877`). However, **none beats `m1-augment` (`0.733 ± 0.024`)** on test recall, and `m1-augment` has the lowest seed-to-seed variance.
+  2. **Which generation setting mattered most in Meeting 2, and why?**
+     - Reducing sampling steps to `10` with DPM-Solver (`m2-steps-10`, `0.800` val recall) mattered most: it halved generation time (~2.0 s/image vs ~3.8 s) and avoided over-sharpened fur and glowing-eye artifacts that hurt real-domain transfer at higher steps/guidance. Varying prompts (`m2-prompts-varied`, `0.790 ± 0.022`) mattered most for **stability** across seeds.
+  3. **How close to the real photos should synthetic images be?**
+     - **Far enough to create new poses and backgrounds, not near copies:** Near copies (`m3-strength-0.3`, `0.730` val recall; `m3-ip-1.0`, `0.730` val recall) preserve studio backdrops and photographer watermarks (`"Helms"`, `"© Chaman"`) and add little new information. High-variation settings (`m3-strength-0.9`, `0.800` val recall; `m3-ip-0.3`, `0.740` val recall / `0.727` test recall) perform best because they keep breed-defining silver spotted coat and green eyes while generating diverse scenes.
+  4. **Does the classifier need new cats or new backgrounds?**
+     - **Both, but new cat poses/views matter more than background-only edits:** Preserving the exact 14 real cats while replacing only the background (`m4-inpaint-one`: `0.710` val / `0.727` test; `m4-inpaint-varied`: `0.700` val) improves over oversampling (`0.667` test) but hits a lower validation ceiling (`0.710` vs `0.800`) and suffers from single-background shortcuts (`Macro-F1` drops to `0.877`) and hallucinated second cats.
+  5. **What does each method cost in generation time and failed images?**
+     - On a Tesla T4 GPU (110 attempts per pool): `m2-steps-10` takes ~3.7 min (110/110 usable), `m3-strength-0.9` ~8.3 min (110/110 usable), `m3-ip-0.3` ~9.0 min (110/110 usable; `m3-ip-1.0` had 5 `SAFETY_BLOCKED` -> 105/110), `m4-inpaint-one` ~9.5 min (106/110 usable + `Egyptian_Mau_165` skipped for empty trimap), and `m4-outpaint-2.0` ~9.6 min (110/110 usable, ~40% picture-frame artifacts). Standard augmentation (`m1-augment`) takes **0 min** of diffusion time and 0 failed images.
+
+- **Recommendation: REVISE (do not replace standard augmentation with raw synthetic data alone):**
+  - Diffusion pools reliably beat naive oversampling (`+0.053` to `+0.060` test recall) without harming the other 7 breeds (`Macro-F1` `0.882–0.885`), proving synthetic Egyptian Mau images carry real signal.
+  - However, because `m1-augment` achieves `0.733 ± 0.024` test recall at **zero generation cost** while the best diffusion pools achieve `0.720–0.727` with higher seed variance (`±0.043–0.086`) and 4–10 minutes of GPU generation time, we recommend **revising** the synthetic pipeline before deploying it in production: combine `m1-augment` on the 15 real photos with filtered `m2-steps-10` / `m3-ip-0.3` images (removing watermarks, extra-cat hallucinations, and outpaint frames).
