@@ -1,3 +1,5 @@
+"""Run Meeting 2 (Text-to-Image generation, 5-seed training, test, and plots)."""
+
 import subprocess
 import sys
 import os
@@ -17,7 +19,8 @@ def run_cmd(cmd):
     return res.stdout
 
 def main():
-    os.chdir("/content/project")
+    project_dir = Path("/content/project") if Path("/content/project").exists() else Path(__file__).resolve().parent
+    os.chdir(project_dir)
     print("Working directory:", os.getcwd(), flush=True)
 
     # 1. Meeting 2 - Text to Image generation

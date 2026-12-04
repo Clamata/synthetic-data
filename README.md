@@ -1,15 +1,32 @@
 # Synthetic Data Generation with Diffusion Models
 
-Starter repository for the course
+Completed course project for
 [Synthetic Data Generation with Diffusion Models](https://patrykbart.github.io/teaching/synthetic-data-generation-with-diffusion-models/).
-Every student answers the same question on the same data:
+Every experiment answers the same question on the same Oxford-IIIT Pet split:
 
 > Can images made by diffusion models improve recognition of Egyptian Mau, an
 > underrepresented cat breed, without harming the other seven breeds?
 
-The repository already downloads the data, fine-tunes the classifier, and runs
-the diffusion models. Your work is to run controlled experiments, look at the
-images, and explain what changes the classifier and why.
+## Project Summary & Key Files
+
+- **[`REPORT.md`](REPORT.md)** — Concise technical report (≤ 4 pages) with findings, uncertainty analysis, and recommendation (**REVISE**).
+- **[`EXPERIMENTS.md`](EXPERIMENTS.md)** — Full experiment log across Meetings 1–5, including contact-sheet failure analysis.
+- **[`src/synthdata/balance.py`](src/synthdata/balance.py)** — Implemented `oversample()` and `augment()` baselines for Meeting 1.
+- **[`run_m2.py`](run_m2.py)**, **[`run_m3.py`](run_m3.py)**, **[`run_m4.py`](run_m4.py)** — End-to-end experiment scripts for Meetings 2–4.
+- **[`evidence/m5_final_comparison.png`](evidence/m5_final_comparison.png)** — Final validation vs. test comparison across all chosen runs.
+
+### Final Test Results (5 Seeds Each)
+
+| Run | Method / Setting | Val Recall | Test Recall | Test Macro-F1 |
+| --- | --- | ---: | ---: | ---: |
+| `m1-real` | Unbalanced baseline (15 Mau) | 0.490 ± 0.065 | 0.520 ± 0.077 | 0.858 ± 0.015 |
+| `m1-oversample` | Exact duplicates (70 Mau) | 0.660 ± 0.065 | 0.667 ± 0.041 | 0.877 ± 0.006 |
+| `m1-augment` | Standard augmentation | 0.680 ± 0.057 | **0.733 ± 0.024** | 0.884 ± 0.005 |
+| `m2-steps-10` | SD 1.5 Text-to-Image (10 steps) | **0.800 ± 0.050** | 0.727 ± 0.064 | 0.882 ± 0.009 |
+| `m3-strength-0.9` | SD 1.5 `img2img` (strength 0.9) | **0.800 ± 0.050** | 0.720 ± 0.051 | 0.884 ± 0.004 |
+| `m3-ip-0.3` | SD 1.5 `ip-adapter` (scale 0.3) | 0.740 ± 0.065 | 0.727 ± 0.086 | **0.885 ± 0.012** |
+| `m4-inpaint-one` | SD 1.5 `inpaint` (1 scene) | 0.710 ± 0.055 | 0.727 ± 0.043 | 0.877 ± 0.007 |
+| `m4-outpaint-2.0` | SD 1.5 `outpaint` (scale 2.0) | 0.680 ± 0.045 | 0.600 ± 0.071 | 0.866 ± 0.009 |
 
 ## Setup
 

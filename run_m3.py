@@ -1,3 +1,5 @@
+"""Run Meeting 3 (img2img & IP-Adapter sweeps, 5-seed training, test, and plots)."""
+
 import glob
 import json
 import os
@@ -31,7 +33,8 @@ def score_runs(pattern: str):
 
 
 def main():
-    os.chdir("/content/project")
+    project_dir = Path("/content/project") if Path("/content/project").exists() else Path(__file__).resolve().parent
+    os.chdir(project_dir)
     print("Working directory:", os.getcwd(), flush=True)
 
     prompt_base = "a photo of an egyptian mau cat, silver spotted coat, gooseberry green eyes"

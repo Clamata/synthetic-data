@@ -1,7 +1,10 @@
+"""Run Meeting 4 (inpainting & outpainting, 5-seed training, test, and plots)."""
+
 import glob
 import json
 import os
 import subprocess
+from pathlib import Path
 
 
 def run_cmd(cmd: str) -> str:
@@ -30,7 +33,8 @@ def score_runs(pattern: str):
 
 
 def main():
-    os.chdir("/content/project")
+    project_dir = Path("/content/project") if Path("/content/project").exists() else Path(__file__).resolve().parent
+    os.chdir(project_dir)
     print("Working directory:", os.getcwd(), flush=True)
 
     print("\n==================================================", flush=True)
