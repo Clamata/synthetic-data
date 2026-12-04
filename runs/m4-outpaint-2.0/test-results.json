@@ -1,0 +1,96 @@
+{
+  "name": "m4-outpaint-2.0",
+  "method": "synthetic",
+  "pool": "m4-outpaint-2.0",
+  "model": "efficientnet_b0",
+  "epochs": 8,
+  "batch_size": 64,
+  "budget": 55,
+  "split": "test",
+  "tags": {
+    "mode": "outpaint",
+    "outpaint_scale": 2.0
+  },
+  "seeds": [
+    {
+      "seed": 0,
+      "egyptian_mau_recall": 0.6,
+      "macro_f1": 0.8558390221044938,
+      "accuracy": 0.8583333333333333,
+      "recall": {
+        "Abyssinian": 0.9,
+        "Bengal": 0.9,
+        "Birman": 0.9333333333333333,
+        "Bombay": 1.0,
+        "Egyptian Mau": 0.6,
+        "Ragdoll": 0.8666666666666667,
+        "Russian Blue": 0.8,
+        "Siamese": 0.8666666666666667
+      }
+    },
+    {
+      "seed": 1,
+      "egyptian_mau_recall": 0.5333333333333333,
+      "macro_f1": 0.8615379269023813,
+      "accuracy": 0.8666666666666667,
+      "recall": {
+        "Abyssinian": 0.9333333333333333,
+        "Bengal": 0.9333333333333333,
+        "Birman": 0.8666666666666667,
+        "Bombay": 1.0,
+        "Egyptian Mau": 0.5333333333333333,
+        "Ragdoll": 0.9,
+        "Russian Blue": 0.8333333333333334,
+        "Siamese": 0.9333333333333333
+      }
+    },
+    {
+      "seed": 2,
+      "egyptian_mau_recall": 0.6333333333333333,
+      "macro_f1": 0.8728994549177127,
+      "accuracy": 0.875,
+      "recall": {
+        "Abyssinian": 0.9333333333333333,
+        "Bengal": 0.9,
+        "Birman": 0.9333333333333333,
+        "Bombay": 0.9333333333333333,
+        "Egyptian Mau": 0.6333333333333333,
+        "Ragdoll": 0.8666666666666667,
+        "Russian Blue": 0.8666666666666667,
+        "Siamese": 0.9333333333333333
+      }
+    },
+    {
+      "seed": 3,
+      "egyptian_mau_recall": 0.5333333333333333,
+      "macro_f1": 0.8623612104507733,
+      "accuracy": 0.8666666666666667,
+      "recall": {
+        "Abyssinian": 0.9333333333333333,
+        "Bengal": 0.9333333333333333,
+        "Birman": 0.9333333333333333,
+        "Bombay": 0.9333333333333333,
+        "Egyptian Mau": 0.5333333333333333,
+        "Ragdoll": 0.8666666666666667,
+        "Russian Blue": 0.8666666666666667,
+        "Siamese": 0.9333333333333333
+      }
+    },
+    {
+      "seed": 4,
+      "egyptian_mau_recall": 0.7,
+      "macro_f1": 0.878125769853219,
+      "accuracy": 0.8791666666666667,
+      "recall": {
+        "Abyssinian": 0.9333333333333333,
+        "Bengal": 0.9,
+        "Birman": 0.9333333333333333,
+        "Bombay": 1.0,
+        "Egyptian Mau": 0.7,
+        "Ragdoll": 0.8666666666666667,
+        "Russian Blue": 0.8,
+        "Siamese": 0.9
+      }
+    }
+  ]
+}

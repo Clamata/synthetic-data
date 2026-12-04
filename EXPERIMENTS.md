@@ -139,3 +139,43 @@
 | `m2-steps-10` | 0.727 | 0.064 | 0.882 | 0.009 |
 | `m3-ip-0.3` (best IP-Adapter) | 0.727 | 0.086 | **0.885** | 0.012 |
 | `m3-strength-0.9` (best img2img) | 0.720 | 0.051 | 0.884 | 0.004 |
+
+---
+
+## Meeting 4 — Editing Training Photos (`inpaint` & `outpaint`)
+
+- **Pools generated & trained (5 seeds each, SD 1.5 / SD 1.5 Inpainting, 110 attempts per pool):**
+  - `m4-inpaint-one`: single background prompt (`"a photo of an egyptian mau cat sitting on a dark blue velvet sofa in a cozy living room"`), 106/110 usable (4 `SAFETY_BLOCKED`; `Egyptian_Mau_165` skipped due to empty trimap, so 14 source photos).
+  - `m4-inpaint-varied`: 4 varied background prompts (wooden floor in sunlight, green garden lawn, window sill, patterned rug), 107/110 usable.
+  - `m4-outpaint-1.25`: `--mode outpaint --outpaint-scale 1.25`, 108/110 usable.
+  - `m4-outpaint-1.5`: `--mode outpaint --outpaint-scale 1.5`, 110/110 usable.
+  - `m4-outpaint-2.0`: `--mode outpaint --outpaint-scale 2.0`, 110/110 usable.
+- **Results on validation (5 seeds each):**
+
+![Meeting 4 Inpaint & Outpaint Comparison](evidence/m4_comparison.png)
+
+| Run | Mode | Setting | Mean Recall (Val) | Std Recall | Mean Macro-F1 | Std Macro-F1 |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| `m4-inpaint-one` ⭐ | `inpaint` | 1 prompt (velvet sofa) | **0.710** | 0.055 | 0.878 | 0.015 |
+| `m4-inpaint-varied` | `inpaint` | 4 varied prompts | 0.700 | **0.035** | **0.882** | 0.010 |
+| `m4-outpaint-1.25` | `outpaint` | scale 1.25 | 0.650 | 0.050 | 0.885 | 0.014 |
+| `m4-outpaint-1.5` | `outpaint` | scale 1.5 | 0.670 | 0.091 | 0.885 | 0.013 |
+| `m4-outpaint-2.0` ⭐ | `outpaint` | scale 2.0 | **0.680** | 0.045 | **0.888** | 0.014 |
+
+- **Contact sheet analysis, shortcuts, and typical editing failures:**
+  - **Cat pixels preserved, but lower ceiling than M2/M3:** Because inpainting keeps the exact pixels of the 14 real cats, every synthetic image still has the exact same cat pose, camera angle, and fur crop. Changing only the background (`0.700–0.710` val recall) helps over `m1-real` (`0.490`) and `m1-oversample` (`0.660`), but cannot match generating new cat poses/views (`m2-steps-10` and `m3-strength-0.9`, both `0.800`).
+  - **Single-background shortcut (`m4-inpaint-one` vs `m4-inpaint-varied`):** Although `m4-inpaint-one` slightly edged out `m4-inpaint-varied` on val recall (`0.710` vs `0.700`), it had higher variance (`0.055` vs `0.035`) and lower Macro-F1 (`0.878` vs `0.882` on val; `0.877` on test), indicating mild overfitting/confusion with indoor sofa scenes of other breeds.
+  - **Typical inpainting failures:** In `pools/m4-inpaint-one/contact-sheet.jpg` (`#5 seed 1005`, `#7 seed 1007`, `#21`, `#22`) and `pools/m4-inpaint-varied/contact-sheet.jpg` (`#7`, `#15`, `#21`), the model sometimes hallucinates a **second cat** or extra striped limbs/tails in the masked background area adjacent to the real cat (~15–20% of images on the contact sheet).
+  - **Typical outpainting failures (picture frames & collages):** On studio or plain-backdrop photos (`#2`, `#4`, `#5`, `#8`, `#11`, `#14`, `#19`, `#22`, `#23` in `pools/m4-outpaint-1.25/contact-sheet.jpg` and `pools/m4-outpaint-2.0/contact-sheet.jpg`), the outpainting model frequently paints a **literal picture frame / decorative border** around the original photo (~40% of images) or a multi-panel collage/extra cat head (`#15`, `#17` in `m4-outpaint-2.0`). Shrinking the cat to 50% size at scale `2.0` combined with artificial frames hurts test generalization (`0.600` test recall).
+- **Test results of the best inpainted and outpainted runs (compared with Meetings 1–3):**
+
+| Run | Mean Recall (Test) | Std Recall | Mean Macro-F1 | Std Macro-F1 |
+| --- | ---: | ---: | ---: | ---: |
+| `m1-real` | 0.520 | 0.077 | 0.858 | 0.015 |
+| `m1-oversample` | 0.667 | 0.041 | 0.877 | 0.006 |
+| `m1-augment` | **0.733** | 0.024 | 0.884 | 0.005 |
+| `m2-steps-10` | 0.727 | 0.064 | 0.882 | 0.009 |
+| `m3-ip-0.3` (best IP-Adapter) | 0.727 | 0.086 | **0.885** | 0.012 |
+| `m3-strength-0.9` (best img2img) | 0.720 | 0.051 | 0.884 | 0.004 |
+| `m4-inpaint-one` (best inpaint) | 0.727 | 0.043 | 0.877 | 0.007 |
+| `m4-outpaint-2.0` (best outpaint) | 0.600 | 0.071 | 0.866 | 0.009 |
