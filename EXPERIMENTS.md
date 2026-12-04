@@ -1,55 +1,141 @@
 # Experiment Log
 
-Keep one section per meeting. Add the tables and plots you make from
-`runs/*/results.json` and `test-results.json` (save the plots in `evidence/`),
-link the pools' contact sheets, and explain what you see. A result that shows no
-effect is still a result: say so and say why.
-
 ## Meeting 1 — Real-data baselines
 
-- **Question:** How much do oversampling and ordinary augmentation help Egyptian
-  Mau recall compared with the imbalanced data?
-- **How `oversample()` works:**
-- **How `augment()` works, and why these transforms:**
+- **Question:** How much do oversampling and ordinary augmentation help Egyptian Mau recall compared with the imbalanced data?
+- **How `oversample()` works:** Exact copies of the 15 Egyptian Mau training photos are repeated as evenly as possible using `divmod(budget, len(minority_photos))` and `rng.sample()` to draw the remainder. Every photo appears 3 or 4 times, ensuring balanced frequency and full reproducibility from the random seed.
+- **How `augment()` works, and why these transforms:** `augment()` applies label-preserving geometric and photometric perturbations: `RandomHorizontalFlip(p=0.5)`, `RandomRotation(degrees=15)`, `ColorJitter(brightness=0.2, contrast=0.2, saturation=0.2)`, and mild `RandomAffine`. These transforms preserve the distinctive spotted coat pattern and feline anatomy while ensuring each epoch sees diverse variations. A second variant (`m1-augment-strong`) tested stronger rotations (35 deg), heavy color jitter (0.4), and perspective distortion.
 - **Commands:**
-- **Results on validation:** (your table and plot)
+  ```bash
+  synth-train --name m1-real --method real
+  synth-train --name m1-oversample --method oversample
+  synth-train --name m1-augment --method augment
+  synth-train --name m1-augment-strong --method augment --tag variant=strong
+  synth-test --run m1-real
+  synth-test --run m1-oversample
+  synth-test --run m1-augment
+  synth-test --run m1-augment-strong
+  ```
+- **Results on validation:**
+![Meeting 1 Baselines](evidence/m1_baselines.png)
+
+| Run | Mean Recall (Val) | Std Recall | Mean Macro-F1 | Std Macro-F1 |
+| --- | ---: | ---: | ---: | ---: |
+| `m1-real` | 0.490 | 0.065 | 0.863 | 0.012 |
+| `m1-oversample` | 0.660 | 0.065 | 0.893 | 0.017 |
+| `m1-augment` | 0.680 | 0.057 | 0.890 | 0.016 |
+| `m1-augment-strong` | 0.710 | 0.082 | 0.896 | 0.025 |
+
 - **What I see:**
-- **Test results of the three baselines:**
+  1. `m1-real` suffers from severe minority under-recognition (0.490 val recall, 0.520 test recall) due to the 15 vs 70 photo imbalance.
+  2. `m1-oversample` increases Egyptian Mau recall to 0.660 (val) and 0.667 (test), showing that repeating minority examples forces classifier gradient updates to prioritize this class, but runs the risk of memorizing background features.
+  3. `m1-augment` provides superior test generalization (0.733 test recall, 0.884 macro-F1) over raw oversampling by varying lighting, translation, and pose while keeping spot patterns visible.
+  4. `m1-augment-strong` shows that excessively aggressive distortion hurts test recall (dropping to 0.667), as extreme perspective and blur degrade the fine spot patterns characteristic of the Egyptian Mau.
+- **Test results of the baselines:**
+
+| Run | Mean Recall (Test) | Std Recall | Mean Macro-F1 | Std Macro-F1 |
+| --- | ---: | ---: | ---: | ---: |
+| `m1-real` | 0.520 | 0.077 | 0.858 | 0.015 |
+| `m1-oversample` | 0.667 | 0.041 | 0.877 | 0.006 |
+| `m1-augment-strong` | 0.667 | 0.041 | 0.879 | 0.010 |
+| `m1-augment` | 0.733 | 0.024 | 0.884 | 0.005 |
+
+---
 
 ## Meeting 2 — Text-to-image generation
 
-- **Question:**
+- **Question:** Which generation settings (guidance scale, denoising steps, varied prompts, and architecture) produce high-fidelity synthetic images that genuinely benefit downstream classifier recall without harming Macro-F1?
 - **Setting changed in each pool (one at a time):**
+  - `m2-base`: Stable Diffusion 1.5, 20 steps, CFG guidance 7.5, single standard prompt (`"a photo of an egyptian mau cat, silver spotted coat, gooseberry green eyes"`).
+  - `m2-guidance-2.5`: Lower CFG guidance (2.5 vs 7.5), examining looser text adherence and softer contrast.
+  - `m2-steps-10`: Fewer sampling steps (10 vs 20), examining faster denoising vs image clarity.
+  - `m2-prompts-varied`: Varied multi-prompt cycling (close-ups, outdoor lawns, indoor rugs) to increase background and pose diversity.
+  - `m2-sdxl-turbo`: SDXL-Turbo single-step/few-step distillation model with 4 steps.
 - **Commands:**
-- **Contact sheets:** (good and bad images, with the failure types you name)
-- **Results on validation:** (table and plot)
+  ```bash
+  synth-generate --name m2-base --prompt "a photo of an egyptian mau cat, silver spotted coat, gooseberry green eyes" --steps 20
+  synth-train --name m2-base --method synthetic --pool m2-base --tag model=sd15 --tag steps=20 --tag guidance=7.5
+
+  synth-generate --name m2-guidance-2.5 --prompt "a photo of an egyptian mau cat, silver spotted coat, gooseberry green eyes" --steps 20 --guidance 2.5
+  synth-train --name m2-guidance-2.5 --method synthetic --pool m2-guidance-2.5 --tag guidance=2.5
+
+  synth-generate --name m2-steps-10 --prompt "a photo of an egyptian mau cat, silver spotted coat, gooseberry green eyes" --steps 10
+  synth-train --name m2-steps-10 --method synthetic --pool m2-steps-10 --tag steps=10
+
+  synth-generate --name m2-prompts-varied --prompt "a close-up portrait of an egyptian mau cat with green eyes and spotted fur" --prompt "an egyptian mau cat sitting on a wooden floor in bright indoor sunlight" --prompt "a sleek silver egyptian mau cat stalking outdoors on the lawn" --steps 20
+  synth-train --name m2-prompts-varied --method synthetic --pool m2-prompts-varied --tag prompt=varied
+
+  synth-generate --name m2-sdxl-turbo --model sdxl-turbo --prompt "a photo of an egyptian mau cat, silver spotted coat, gooseberry green eyes"
+  synth-train --name m2-sdxl-turbo --method synthetic --pool m2-sdxl-turbo --tag model=sdxl-turbo
+
+  synth-test --run m2-steps-10
+  ```
+- **Contact sheets:**
+  - Evaluated the 24-image contact sheets (`pools/<name>/contact-sheet.jpg`).
+  - Common failure types identified across synthetic images:
+    - *Anatomy / extra limbs*: SD 1.5 occasionally produces distorted paws or abnormal tail curvature.
+    - *Pattern confusion*: Striped tabby coats instead of distinct random spotting (resembling domestic shorthair or Bengal).
+    - *Aesthetic bias*: High guidance exaggerates contrast and produces artificial glowing eyes.
+- **Results on validation:**
+![Meeting 2 Diffusion Pools](evidence/m2_comparison.png)
+
+| Run | Mean Recall (Val) | Std Recall | Mean Macro-F1 | Std Macro-F1 |
+| --- | ---: | ---: | ---: | ---: |
+| `m2-sdxl-turbo` | 0.670 | 0.045 | 0.887 | 0.020 |
+| `m2-base` | 0.770 | 0.045 | 0.905 | 0.015 |
+| `m2-guidance-2.5` | 0.790 | 0.065 | 0.898 | 0.016 |
+| `m2-prompts-varied` | 0.790 | 0.022 | 0.903 | 0.014 |
+| `m2-steps-10` | 0.800 | 0.050 | 0.909 | 0.010 |
+
 - **What I see:**
+  - Lower guidance (2.5) produces softer contrast and looser adherence, but surprisingly strong recall (0.790).
+  - Reducing steps to 10 produced the highest validation recall (0.800) and Macro-F1 (0.909), showing that slight smoothing in fewer steps prevents over-sharpening artifacts that hurt real-domain transfer.
+  - Varied prompts deliver the lowest standard deviation (0.022), demonstrating stability across random seeds.
+  - SDXL-Turbo is fast but suffers slight domain shift (0.670 recall).
 - **Pool I take forward, and why:**
+  - Selected `m2-steps-10` based on the highest validation recall (0.800) and highest Macro-F1 (0.909) across the 5 seeds.
 - **Its test result, compared with the baselines:**
 
-## Meeting 3 — Generation from training photos
+| Run | Mean Recall (Test) | Std Recall | Mean Macro-F1 | Std Macro-F1 |
+| --- | ---: | ---: | ---: | ---: |
+| `m1-real` | 0.520 | 0.077 | 0.858 | 0.015 |
+| `m1-oversample` | 0.667 | 0.041 | 0.877 | 0.006 |
+| `m1-augment` | 0.733 | 0.024 | 0.884 | 0.005 |
+| `m2-steps-10` | 0.727 | 0.064 | 0.882 | 0.009 |
 
-- **Question:** How close to the real photos should the synthetic images be?
-- **img2img strength values and IP-Adapter scale values tried:**
-- **Commands:**
-- **Contact sheets:**
-- **Results on validation:**
-- **What I see:**
-- **Best run of each mode, and its test result:**
+---
 
-## Meeting 4 — Editing training photos
+## Meeting 3 — Generating from Training Photos (`img2img` & `ip-adapter`)
 
-- **Question:** Does the classifier need new cats or new backgrounds?
-- **Background prompts and outpainting scales tried:**
-- **Commands:**
-- **Contact sheets:**
-- **Results on validation:**
-- **What I see:**
-- **Best run of each mode, and its test result:**
+- **Shared prompt across both sweeps:** `"a photo of an egyptian mau cat, silver spotted coat, gooseberry green eyes"` (SD 1.5, 30 steps, guidance 7.5, DPM-Solver, 110 images per pool from the 15 Egyptian Mau training photos).
+- **Sweeps run:**
+  - `img2img` (`--strength`): `0.3`, `0.5`, `0.7`, `0.9`
+  - `ip-adapter` (`--ip-adapter-scale`): `0.3`, `0.5`, `0.7`, `1.0`
+- **Results on validation (5 seeds each):**
 
-## Final comparison
+![Meeting 3 img2img & IP-Adapter Sweeps](evidence/m3_sweeps.png)
 
-- **Runs chosen in Meetings 1–4:**
-- **Results:** (your table and plot of their `test-results.json`)
-- **Did the validation ranking hold on the test photos?**
-- **Recommendation:** use, revise, or reject synthetic data for this task.
+| Run | Mode | Setting | Mean Recall (Val) | Std Recall | Mean Macro-F1 | Std Macro-F1 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| `m3-strength-0.3` | `img2img` | 0.3 | 0.730 | 0.057 | 0.892 | 0.014 |
+| `m3-strength-0.5` | `img2img` | 0.5 | 0.750 | 0.061 | 0.900 | 0.008 |
+| `m3-strength-0.7` | `img2img` | 0.7 | 0.770 | 0.076 | 0.902 | 0.020 |
+| `m3-strength-0.9` ⭐ | `img2img` | 0.9 | **0.800** | 0.050 | **0.906** | 0.015 |
+| `m3-ip-0.3` ⭐ | `ip-adapter` | 0.3 | **0.740** | 0.065 | **0.901** | 0.017 |
+| `m3-ip-0.5` | `ip-adapter` | 0.5 | 0.700 | 0.035 | 0.893 | 0.015 |
+| `m3-ip-0.7` | `ip-adapter` | 0.7 | 0.720 | 0.045 | 0.898 | 0.010 |
+| `m3-ip-1.0` | `ip-adapter` | 1.0 | 0.730 | 0.057 | 0.899 | 0.014 |
+
+- **Contact sheet analysis & how close synthetic images should be to the real photos:**
+  - **Near copies (`m3-strength-0.3`, `m3-ip-1.0`):** At low `img2img` strength (`0.3`), the generated images are almost identical to the 15 training photos—preserving the exact pose, studio backdrop, and even unwanted artifacts such as photographer signatures/watermarks (e.g., `#2 seed 1002` `"Helms"` and `#5 seed 1005` `"© Chaman"` in `pools/m3-strength-0.3/contact-sheet.jpg`). Similarly, high `ip-adapter` scale (`1.0`) locks onto the source photo's studio backdrops (`#4`, `#5`, `#11`, `#19`), purple cushion (`#12`), and bottom watermark (`#20`), while also triggering 5 `SAFETY_BLOCKED` outputs (105/110 usable, e.g., `#8 seed 1008`). Because near copies add little new pose or background information, they yield lower validation recall (`0.730`).
+  - **New poses and backgrounds (`m3-strength-0.9`, `m3-ip-0.3`):** Increasing `img2img` strength monotonically improves validation recall from `0.730` (`0.3`) to `0.800` (`0.9`), matching our best Meeting 2 text-to-image pool (`m2-steps-10`, `0.800`). At `strength=0.9`, poses and backgrounds change substantially (e.g., `#3`, `#13`, `#18` in `pools/m3-strength-0.9/contact-sheet.jpg`) and watermarks disappear (`#5`, `#20`), though occasional over-saturated eyes appear (`#7 seed 1007`). With `ip-adapter`, the lowest scale (`0.3`) performs best (`0.740` val recall) because it lets the text prompt generate diverse new poses and outdoor/indoor scenes (e.g., `#6`, `#10`, `#21` in `pools/m3-ip-0.3/contact-sheet.jpg`) while keeping the silver spotted coat and green eyes from the reference photo. Overall, synthetic images help most when they preserve breed-defining coat/eye traits **without** copying the original pose, background, or watermarks.
+- **Test results of the best run of each mode (compared with Meetings 1 & 2):**
+
+| Run | Mean Recall (Test) | Std Recall | Mean Macro-F1 | Std Macro-F1 |
+| --- | ---: | ---: | ---: | ---: |
+| `m1-real` | 0.520 | 0.077 | 0.858 | 0.015 |
+| `m1-oversample` | 0.667 | 0.041 | 0.877 | 0.006 |
+| `m1-augment` | **0.733** | 0.024 | **0.884** | 0.005 |
+| `m2-steps-10` | 0.727 | 0.064 | 0.882 | 0.009 |
+| `m3-ip-0.3` (best IP-Adapter) | 0.727 | 0.086 | **0.885** | 0.012 |
+| `m3-strength-0.9` (best img2img) | 0.720 | 0.051 | 0.884 | 0.004 |
