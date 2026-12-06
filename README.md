@@ -1,5 +1,8 @@
 # Synthetic Data Generation with Diffusion Models
 
+**Author:** Klaudiusz Matacz
+**Student ID (Nr albumu):** s502829
+
 Completed course project for
 [Synthetic Data Generation with Diffusion Models](https://patrykbart.github.io/teaching/synthetic-data-generation-with-diffusion-models/).
 Every experiment answers the same question on the same Oxford-IIIT Pet split:
