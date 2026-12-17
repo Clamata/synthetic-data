@@ -7,6 +7,7 @@ import pytest
 import torch
 from PIL import Image
 
+from synthdata.balance import augment, oversample
 from synthdata.generate import parse_args, pool_settings
 from synthdata.inputs import keep_cat, outpaint_inputs, paste_back
 from synthdata.metrics import macro_f1, summary, target_recall
@@ -169,3 +170,39 @@ def test_source_refuses_photos_outside_the_minority_training_set():
         )
     with pytest.raises(SystemExit):
         parse_args(["--name", "x", "--prompt", "a cat", "--source", "Egyptian_Mau_117"])
+
+
+def test_oversample_balances_evenly_and_is_reproducible():
+    photos = [f"Egyptian_Mau_{i}" for i in range(15)]
+    first = oversample(photos, 55, random.Random(0))
+    second = oversample(photos, 55, random.Random(0))
+    assert first == second
+    assert len(first) == 55
+    assert set(first) == set(photos)
+    counts = Counter(first)
+    assert min(counts.values()) == 3
+    assert max(counts.values()) == 4
+
+
+def test_augment_transforms_image_for_both_variants(monkeypatch):
+    # Gradient image so geometric/photometric transforms produce measurable pixel changes.
+    arr = np.zeros((256, 256, 3), dtype=np.uint8)
+    arr[:, :, 0] = np.arange(256, dtype=np.uint8)[None, :]
+    arr[:, :, 1] = np.arange(256, dtype=np.uint8)[:, None]
+    arr[:, :, 2] = 128
+    photo = Image.fromarray(arr, mode="RGB")
+
+    monkeypatch.delenv("SYNTH_AUGMENT_VARIANT", raising=False)
+    torch.manual_seed(0)
+    standard = augment(photo.copy())
+    assert isinstance(standard, Image.Image)
+    assert standard.mode == "RGB"
+    assert not np.array_equal(np.asarray(standard), arr)
+
+    monkeypatch.setenv("SYNTH_AUGMENT_VARIANT", "strong")
+    torch.manual_seed(0)
+    strong = augment(photo.copy())
+    assert isinstance(strong, Image.Image)
+    assert strong.mode == "RGB"
+    assert strong.size == (256, 256)
+    assert not np.array_equal(np.asarray(strong), arr)

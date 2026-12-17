@@ -10,16 +10,16 @@
 We use the fixed 8-breed Oxford-IIIT Pet split (`data/split.csv`): 70 training photos per majority breed and only **15** for Egyptian Mau, with **20 validation** and **30 test** photos per breed. Every method adds a fixed budget of **55** Egyptian Mau training examples (reaching 70 total) and fine-tunes ImageNet-pretrained `EfficientNet-B0` for 8 epochs across 5 random seeds (0–4).
 
 On the real-data baselines (`src/synthdata/balance.py`), balancing the class immediately lifts Egyptian Mau recall over the unbalanced baseline (`m1-real`: **0.490** val / **0.520** test, Macro-F1 **0.858**):
-- **`m1-oversample`** (exact duplicates): **0.660** val / **0.667 ± 0.041** test recall (Macro-F1 **0.877**).
-- **`m1-augment`** (flip, 15° rotation, 0.2 color jitter): **0.680** val / **0.733 ± 0.024** test recall (Macro-F1 **0.884**).
-- **`m1-augment-strong`** (35° rotation, 0.4 jitter, perspective warp): **0.710** val / **0.667 ± 0.041** test recall — aggressive geometric distortion warps spot patterns, hurting unseen test generalization.
+- **`m1-oversample`** (exact duplicates): **0.660 ± 0.065** val / **0.667 ± 0.041** test recall (Macro-F1 **0.877**).
+- **`m1-augment`** (flip, 15° rotation, 0.2 color jitter, mild affine): **0.680 ± 0.057** val / **0.733 ± 0.024** test recall (Macro-F1 **0.884**).
+- **`m1-augment-strong`** (`SYNTH_AUGMENT_VARIANT=strong`: flip, 35° rotation, 0.4 jitter, perspective `0.3`, random resized crop): **0.710 ± 0.082** val recall (Macro-F1 **0.896**; **0.667 ± 0.041** test). Judged on validation, `m1-augment-strong` is slightly higher (`+0.030`), well within the seed spread (`±0.057` vs `±0.082`), so the two variants are not distinguishable on validation and `m1-augment` has lower variance. Both `oversample()` and `augment()` are verified by unit tests in `tests/test_tools.py`.
 
 ---
 
 ## 2. Diffusion Methods & Failure Modes (Meetings 2–4)
 
 ### Meeting 2 — Text-to-Image (`sd15` & `sdxl-turbo`, 550 images)
-We generated 5 pools of 110 images each. Reducing DPM-Solver steps from 20 to 10 (`m2-steps-10`, prompt: *"a photo of an egyptian mau cat, silver spotted coat, gooseberry green eyes"*) achieved the highest validation recall (**0.800 ± 0.050**, Macro-F1 **0.909**) and halved generation time (~2.0 s/image vs 3.8 s). Lower guidance (`2.5`) reached **0.790**, varied prompts (`m2-prompts-varied`) gave the lowest seed variance (**0.790 ± 0.022**), while `sdxl-turbo` lagged at **0.670**. Common failure modes included extra limbs/twisted tails, tabby/Bengal spot confusion, and over-sharpened glowing eyes at high guidance.
+We generated 5 pools of 110 images each. All four SD 1.5 settings (`m2-base` **0.770 ± 0.045**, `m2-guidance-2.5` **0.790 ± 0.065**, `m2-prompts-varied` **0.790 ± 0.022**, `m2-steps-10` **0.800 ± 0.050**) overlap within their 5-seed spread, so which SD 1.5 setting mattered most is not distinguishable, while `sdxl-turbo` lagged at **0.670 ± 0.045**. Practically, `m2-steps-10` (prompt: *"a photo of an egyptian mau cat, silver spotted coat, gooseberry green eyes"*) achieved the highest validation mean (Macro-F1 **0.909**) and halved generation time (~2.0 s/image vs 3.8 s), while `m2-prompts-varied` gave the lowest seed variance (**±0.022**). On `pools/m2-base/contact-sheet.jpg`, concrete failure modes include elongated Oriental/serval-like muzzles and oversized ears (`#6 seed 1006`, `#21 seed 1021`, `#22 seed 1022`), unnatural hunched posture or merged/distorted limbs (`#16 seed 1016`, `#18 seed 1018`), tabby-like neck/chest striping instead of spots (`#11 seed 1011`, `#15 seed 1015`), yellow/amber eye-color drift (`#1`, `#4`, `#5`, `#8`, `#13`, `#14`, `#17`, `#21`), and faint bottom-edge watermark text (`#1`, `#12`, `#14`).
 
 ### Meeting 3 — Training-Photo Conditioning (`img2img` & `ip-adapter`, 880 images)
 Sweeping `img2img` `--strength` (`0.3, 0.5, 0.7, 0.9`) and `ip-adapter` `--ip-adapter-scale` (`0.3, 0.5, 0.7, 1.0`) showed a clear pattern: **near copies hurt diversity**.
@@ -47,17 +47,17 @@ Keeping the real cat pixels intact (`Egyptian_Mau_165` skipped for empty trimap)
 | `m4-inpaint-one` | 0.710 ± 0.055 | 0.727 ± 0.043 | +0.060 | −0.007 | 0.877 ± 0.007 | 106/110 | ~9.5 min |
 | `m4-outpaint-2.0` | 0.680 ± 0.045 | 0.600 ± 0.071 | −0.067 | −0.133 | 0.866 ± 0.009 | 110/110 | ~9.6 min |
 
-**Ranking & Uncertainty:** Validation gains (`0.800` vs `0.680`) regressed on the 30-photo test split: `m1-augment` reached **0.733 ± 0.024**, while the top diffusion runs clustered tightly at **0.720–0.727** with higher seed variance (`±0.043–0.086`). With 30 test images per breed and 5 seeds, the `−0.007` to `−0.013` gap between `m1-augment` and top diffusion runs is within noise.
+**Ranking & Uncertainty:** Validation gains (`0.800` vs `0.680`) regressed on the 30-photo test split: `m1-augment` reached **0.733 ± 0.024**, while the top diffusion runs clustered tightly at **0.720–0.727** with larger seed spread (`±0.043–0.086`). With 30 test images per breed and 5 seeds, both the `−0.007` to `−0.013` gap to `m1-augment` and the `+0.053` to `+0.060` gap over `m1-oversample` (**0.667 ± 0.041**) are within the combined seed spread (not distinguishable).
 
 ---
 
 ## 4. Recommendation & Reproduction
 
-**Decision: REVISE.** Top diffusion pools (`m2-steps-10`, `m3-ip-0.3`, `m3-strength-0.9`) reliably beat naive oversampling (`+0.053` to `+0.060` test recall) without harming the other seven breeds (`Macro-F1` **0.882–0.885**). However, standard augmentation (`m1-augment`) matches or edges them out (**0.733** test recall) with lower variance and **zero** GPU generation cost. For deployment, we recommend keeping `m1-augment` as the primary baseline and revising the synthetic pipeline to combine real augmentations with quality-filtered `m2-steps-10` / `m3-ip-0.3` images (filtering watermarks, extra-cat hallucinations, and outpaint frames).
+**Decision: REVISE.** Top diffusion pools (`m2-steps-10`, `m3-ip-0.3`, `m3-strength-0.9`, `m4-inpaint-one`) achieve `+0.053` to `+0.060` higher mean test recall than `m1-oversample` without harming the other seven breeds (`Macro-F1` **0.877–0.885**), though this difference lies within the 5-seed spread. Standard augmentation (`m1-augment`) matches or edges them out (**0.733 ± 0.024** test recall) with lower variance and **zero** GPU generation cost. For deployment, we recommend keeping `m1-augment` as the primary baseline and revising the synthetic pipeline to combine real augmentations with quality-filtered `m2-steps-10` / `m3-ip-0.3` images (filtering watermarks, extra-cat hallucinations, and outpaint frames).
 
-**Reproduction:**
+**Reproduction (covers Meetings 1–5, final table, and plots without overwriting `EXPERIMENTS.md` or `REPORT.md`):**
 ```bash
 git clone https://github.com/Clamata/synthetic-data.git
-cd synthetic-data && pip install -e . && synth-data
-python run_m2.py && python run_m3.py && python run_m4.py
+cd synthetic-data && pip install -e . && synth-data && pytest
+python run_m1.py && python run_m2.py && python run_m3.py && python run_m4.py && python run_m5.py
 ```

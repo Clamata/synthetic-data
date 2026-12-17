@@ -24,96 +24,19 @@ def main():
     # 1. Verify split and data
     run_cmd("synth-data")
 
-    # 2. Write Meeting 1 balance.py
-    m1_balance_code = '''"""Meeting 1: the two classical ways to add Egyptian Mau training examples."""
-
-import random
-from PIL import Image
-from torchvision import transforms
-
-
-def oversample(
-    minority_photos: list[str], budget: int, rng: random.Random
-) -> list[str]:
-    """Choose which Egyptian Mau training photos to repeat."""
-    if not minority_photos or budget <= 0:
-        return []
-    q, r = divmod(budget, len(minority_photos))
-    chosen = list(minority_photos) * q
-    if r > 0:
-        chosen.extend(rng.sample(minority_photos, r))
-    rng.shuffle(chosen)
-    return chosen
-
-
-AUGMENT_TRANSFORMS = transforms.Compose(
-    [
-        transforms.RandomHorizontalFlip(p=0.5),
-        transforms.RandomRotation(degrees=15),
-        transforms.ColorJitter(brightness=0.2, contrast=0.2, saturation=0.2),
-        transforms.RandomAffine(degrees=0, translate=(0.05, 0.05), scale=(0.95, 1.05)),
-    ]
-)
-
-
-def augment(image: Image.Image) -> Image.Image:
-    """Return a randomly transformed copy of one Egyptian Mau training photo."""
-    return AUGMENT_TRANSFORMS(image)
-'''
-    with open("src/synthdata/balance.py", "w") as f:
-        f.write(m1_balance_code)
-    print("Written baseline src/synthdata/balance.py", flush=True)
-
     # 3. Train Meeting 1 baselines
     print("\n--- Training Meeting 1 Baselines ---", flush=True)
     run_cmd("synth-train --name m1-real --method real")
     run_cmd("synth-train --name m1-oversample --method oversample")
     run_cmd("synth-train --name m1-augment --method augment")
 
-    # 4. Train Meeting 1 variant (stronger augmentations)
+    # 4. Train Meeting 1 variant (stronger augmentations via SYNTH_AUGMENT_VARIANT=strong)
     print("\n--- Training Meeting 1 Variant (Strong Augmentation) ---", flush=True)
-    m1_balance_strong = '''"""Meeting 1 variant: stronger augmentation."""
-
-import random
-from PIL import Image
-from torchvision import transforms
-
-
-def oversample(
-    minority_photos: list[str], budget: int, rng: random.Random
-) -> list[str]:
-    if not minority_photos or budget <= 0:
-        return []
-    q, r = divmod(budget, len(minority_photos))
-    chosen = list(minority_photos) * q
-    if r > 0:
-        chosen.extend(rng.sample(minority_photos, r))
-    rng.shuffle(chosen)
-    return chosen
-
-
-AUGMENT_TRANSFORMS = transforms.Compose(
-    [
-        transforms.RandomHorizontalFlip(p=0.5),
-        transforms.RandomRotation(degrees=35),
-        transforms.ColorJitter(brightness=0.4, contrast=0.4, saturation=0.4),
-        transforms.RandomPerspective(distortion_scale=0.3, p=0.6),
-        transforms.RandomResizedCrop(256, scale=(0.7, 1.0)),
-    ]
-)
-
-
-def augment(image: Image.Image) -> Image.Image:
-    return AUGMENT_TRANSFORMS(image)
-'''
-    with open("src/synthdata/balance.py", "w") as f:
-        f.write(m1_balance_strong)
-
-    run_cmd("synth-train --name m1-augment-strong --method augment --tag variant=strong")
-
-    # Restore default balance.py
-    with open("src/synthdata/balance.py", "w") as f:
-        f.write(m1_balance_code)
+    os.environ["SYNTH_AUGMENT_VARIANT"] = "strong"
+    try:
+        run_cmd("synth-train --name m1-augment-strong --method augment --tag variant=strong")
+    finally:
+        os.environ.pop("SYNTH_AUGMENT_VARIANT", None)
 
     # 5. Evaluate baselines on Test set
     print("\n--- Testing Meeting 1 Baselines on Test Set ---", flush=True)
@@ -362,13 +285,15 @@ def augment(image: Image.Image) -> Image.Image:
 - **Its test result, compared with the baselines:**
   - Check the test table above for `{best_pool_run}` test recall and Macro-F1 relative to `m1-real` and `m1-augment`.
 """
-    with open("EXPERIMENTS.md", "w") as f:
-        f.write(experiments_md)
-
-    print("\nUpdated EXPERIMENTS.md with complete tables, charts, and analysis!", flush=True)
+    print("\n--- Validation Summary ---")
+    print(val_table_str)
+    print("\n--- Test Summary ---")
+    print(test_table_str)
+    print("\n(Note: EXPERIMENTS.md is not overwritten by this script.)", flush=True)
 
     # 9. Package deliverables
-    run_cmd("tar -czf /content/synthetic_data_full_solution.tar.gz runs pools evidence EXPERIMENTS.md src/synthdata/balance.py")
+    if Path("/content").exists():
+        run_cmd("tar -czf /content/synthetic_data_full_solution.tar.gz runs pools evidence EXPERIMENTS.md src/synthdata/balance.py")
     print("\nSUCCESS! All tasks completed. Solution saved to /content/synthetic_data_full_solution.tar.gz", flush=True)
 
 if __name__ == "__main__":

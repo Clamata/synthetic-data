@@ -274,13 +274,15 @@ def main():
 - **Its test result, compared with the baselines:**
   - Check the test table above for `{best_pool_run}` test recall and Macro-F1 relative to `m1-real` and `m1-augment`.
 """
-    with open("EXPERIMENTS.md", "w") as f:
-        f.write(experiments_md)
-
-    print("\nUpdated EXPERIMENTS.md with complete tables, charts, and analysis!", flush=True)
+    print("\n--- Validation Summary ---")
+    print(val_table_str)
+    print("\n--- Test Summary ---")
+    print(test_table_str)
+    print("\n(Note: EXPERIMENTS.md is not overwritten by this script.)", flush=True)
 
     # 4. Package deliverables
-    run_cmd("tar -czf /content/synthetic_data_full_solution.tar.gz runs pools evidence EXPERIMENTS.md src/synthdata/balance.py")
+    if Path("/content").exists():
+        run_cmd("tar -czf /content/synthetic_data_full_solution.tar.gz runs pools evidence EXPERIMENTS.md src/synthdata/balance.py")
     print("\n==================================================", flush=True)
     print("ALL EXPERIMENTS COMPLETED SUCCESSFULLY!", flush=True)
     print("Archive saved to: /content/synthetic_data_full_solution.tar.gz", flush=True)

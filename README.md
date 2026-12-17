@@ -14,9 +14,19 @@ Every experiment answers the same question on the same Oxford-IIIT Pet split:
 
 - **[`REPORT.md`](REPORT.md)** — Concise technical report (≤ 4 pages) with findings, uncertainty analysis, and recommendation (**REVISE**).
 - **[`EXPERIMENTS.md`](EXPERIMENTS.md)** — Full experiment log across Meetings 1–5, including contact-sheet failure analysis.
-- **[`src/synthdata/balance.py`](src/synthdata/balance.py)** — Implemented `oversample()` and `augment()` baselines for Meeting 1.
-- **[`run_m2.py`](run_m2.py)**, **[`run_m3.py`](run_m3.py)**, **[`run_m4.py`](run_m4.py)** — End-to-end experiment scripts for Meetings 2–4.
+- **[`src/synthdata/balance.py`](src/synthdata/balance.py)** — Implemented `oversample()` and `augment()` baselines for Meeting 1 (verified in [`tests/test_tools.py`](tests/test_tools.py)).
+- **[`run_m1.py`](run_m1.py)**, **[`run_m2.py`](run_m2.py)**, **[`run_m3.py`](run_m3.py)**, **[`run_m4.py`](run_m4.py)**, **[`run_m5.py`](run_m5.py)** — End-to-end reproduction scripts for Meetings 1–5 (generating pools/runs, final comparison table, and plots without overwriting `EXPERIMENTS.md` or `REPORT.md`).
 - **[`evidence/m5_final_comparison.png`](evidence/m5_final_comparison.png)** — Final validation vs. test comparison across all chosen runs.
+
+### Reproduction
+
+To reproduce all experiments (Meetings 1–5), the final table, and plots without overwriting `EXPERIMENTS.md` or `REPORT.md`:
+
+```bash
+git clone https://github.com/Clamata/synthetic-data.git
+cd synthetic-data && pip install -e . && synth-data && pytest
+python run_m1.py && python run_m2.py && python run_m3.py && python run_m4.py && python run_m5.py
+```
 
 ### Final Test Results (5 Seeds Each)
 

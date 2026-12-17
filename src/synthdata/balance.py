@@ -4,6 +4,7 @@ Both functions are yours to write; `uv run synth-train --method oversample` or
 `--method augment` uses them.
 """
 
+import os
 import random
 
 from PIL import Image
@@ -38,12 +39,24 @@ AUGMENT_TRANSFORMS = transforms.Compose(
     ]
 )
 
+AUGMENT_STRONG_TRANSFORMS = transforms.Compose(
+    [
+        transforms.RandomHorizontalFlip(p=0.5),
+        transforms.RandomRotation(degrees=35),
+        transforms.ColorJitter(brightness=0.4, contrast=0.4, saturation=0.4),
+        transforms.RandomPerspective(distortion_scale=0.3, p=0.6),
+        transforms.RandomResizedCrop(256, scale=(0.7, 1.0)),
+    ]
+)
+
 
 def augment(image: Image.Image) -> Image.Image:
     """Return a randomly transformed copy of one Egyptian Mau training photo.
 
     The training script calls this every time an added copy is loaded, so each
-    epoch sees a new variant. Typical choices are crops, flips, rotations, and
-    colour changes from `torchvision.transforms`. Keep the cat recognisable.
+    epoch sees a new variant. Set ``SYNTH_AUGMENT_VARIANT=strong`` to select the
+    stronger augmentation variant used by ``m1-augment-strong``.
     """
+    if os.environ.get("SYNTH_AUGMENT_VARIANT", "standard").lower() == "strong":
+        return AUGMENT_STRONG_TRANSFORMS(image)
     return AUGMENT_TRANSFORMS(image)
