@@ -1,0 +1,24 @@
+{
+  "mode": "t2i",
+  "model": "sd15",
+  "repo": "stable-diffusion-v1-5/stable-diffusion-v1-5",
+  "revision": "451f4fe16113bff5a5d2269ed5ad43b0592e9a14",
+  "variant": "fp16",
+  "adapter": null,
+  "scheduler": "dpm",
+  "prompts": [
+    "a close-up portrait of an egyptian mau cat with green eyes and spotted fur",
+    "an egyptian mau cat sitting on a wooden floor in bright indoor sunlight",
+    "a sleek silver egyptian mau cat stalking outdoors on the lawn"
+  ],
+  "negative_prompt": "illustration, painting, cartoon, text, watermark, multiple cats, deformed animal, extra limbs",
+  "steps": 20,
+  "guidance": 7.5,
+  "strength": null,
+  "ip_adapter_scale": null,
+  "outpaint_scale": null,
+  "seed": 1000,
+  "size": 512,
+  "sources": [],
+  "skipped_sources": []
+}

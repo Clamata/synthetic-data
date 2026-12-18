@@ -71,12 +71,12 @@
   synth-test --run m2-steps-10
   ```
 - **Contact sheets:**
-  - Evaluated the 24-image contact sheets (`pools/<name>/contact-sheet.jpg`), with `pools/m2-base/contact-sheet.jpg` committed in the repository.
-  - Concrete failure types observed on `pools/m2-base/contact-sheet.jpg`:
-    - *Distorted facial proportions / anatomy*: Elongated Oriental/serval-like muzzles and oversized ears (`#6 seed 1006`, `#20 seed 1020`, `#21 seed 1021`, `#22 seed 1022`), plus awkward hunched posture and merged/distorted hind limbs (`#16 seed 1016`, `#18 seed 1018`).
-    - *Pattern confusion*: Thick dark tabby-like stripes on the neck/chest instead of distinct spots (`#11 seed 1011`, `#15 seed 1015`).
-    - *Eye-color drift & over-saturation*: Yellow/amber eyes instead of gooseberry green (`#1 seed 1001`, `#4 seed 1004`, `#5 seed 1005`, `#8 seed 1008`, `#13 seed 1013`, `#14 seed 1014`, `#17 seed 1017`, `#21 seed 1021`) and over-saturated glowing green eyes (`#10 seed 1010`, `#19 seed 1019`).
-    - *Watermark remnants*: Faint signature/watermark text along the bottom edge (`#1 seed 1001`, `#12 seed 1012`, `#14 seed 1014`).
+  - Evaluated all five 24-image contact sheets (`pools/m2-*/contact-sheet.jpg`, all committed in the repository):
+    - *Distorted facial proportions / anatomy*: Elongated Oriental/serval-like muzzles and oversized ears (`#6 seed 1006`, `#20 seed 1020`, `#21 seed 1021`, `#22 seed 1022` in `m2-base`; `#6 seed 1006`, `#21 seed 1021` in `m2-steps-10`), awkward hunched posture (`#16 seed 1016`, `#18 seed 1018` in `m2-base`), facial/eye asymmetry (`#9 seed 1009`, `#21 seed 1021` in `m2-guidance-2.5`), and a split/extra tail (`#11 seed 1011` in `m2-prompts-varied`).
+    - *Pattern confusion*: Thick dark tabby-like stripes on the neck/chest instead of distinct spots (`#11 seed 1011`, `#15 seed 1015` in `m2-base` and `m2-steps-10`).
+    - *Eye-color drift & over-saturation*: Yellow/amber/orange eyes instead of gooseberry green (`#1 seed 1001`, `#4 seed 1004`, `#5 seed 1005`, `#8 seed 1008`, `#13 seed 1013` in `m2-base` and `m2-steps-10`; `#15 seed 1015`, `#22 seed 1022` in `m2-guidance-2.5`) and over-saturated neon-green eyes (`#10 seed 1010`, `#19 seed 1019` in `m2-base`; `#0 seed 1000`, `#15 seed 1015` in `m2-prompts-varied`).
+    - *Framing collapse / extreme crops*: `m2-sdxl-turbo` (`pools/m2-sdxl-turbo/contact-sheet.jpg`) collapses almost exclusively to tightly cropped front-facing headshots (`#0`–`#23`, zero full-body poses), while `m2-prompts-varied` produces occasional extreme eye close-ups (`#0`, `#12`, `#18`) and a headless body crop (`#22 seed 1022`).
+    - *Watermark remnants*: Faint signature/watermark text along the bottom edge (`#1`, `#12`, `#14` in `m2-base`; `#12 seed 1012` in `m2-steps-10` and `m2-guidance-2.5`; `#9 seed 1009`, `#14 seed 1014` in `m2-sdxl-turbo`).
 - **Results on validation:**
 ![Meeting 2 Diffusion Pools](evidence/m2_comparison.png)
 
