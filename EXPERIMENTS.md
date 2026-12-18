@@ -218,3 +218,16 @@
 - **Recommendation: REVISE (do not replace standard augmentation with raw synthetic data alone):**
   - Top diffusion pools achieve `+0.053` to `+0.060` higher mean test recall than `m1-oversample` (`0.720–0.727` vs `0.667 ± 0.041`) without harming the other 7 breeds (`Macro-F1` `0.882–0.885`), though this difference is within the 5-seed spread (`±0.043–0.086`).
   - Because `m1-augment` achieves `0.733 ± 0.024` test recall at **zero generation cost** with lower variance, we recommend **revising** the synthetic pipeline before deploying it in production: combine `m1-augment` on the 15 real photos with filtered `m2-steps-10` / `m3-ip-0.3` images (removing watermarks, extra-cat hallucinations, and outpaint frames).
+
+---
+
+## Reproduction
+
+To reproduce all five meetings (pool generation, 5-seed training, test evaluation), all plots in `evidence/`, and the final Meeting 5 comparison table without overwriting `EXPERIMENTS.md` or `REPORT.md`:
+
+```bash
+git clone https://github.com/Clamata/synthetic-data.git
+cd synthetic-data && pip install -e . && synth-data && pytest
+python run_m1.py && python run_m2.py && python run_m3.py && python run_m4.py && python run_m5.py
+```
+
